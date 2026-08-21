@@ -119,6 +119,38 @@
       transform: scale(.96);
     }
 
+    /* BACK BUTTON */
+    .back-btn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 999;
+      border: 1px solid rgba(255,143,199,.5);
+      border-radius: 999px;
+      padding: 10px 16px 10px 13px;
+      background: rgba(255,255,255,.15);
+      backdrop-filter: blur(4px);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(255,111,181,.4);
+      transition: transform .2s ease, background .2s ease, opacity .2s ease;
+    }
+
+    .back-btn:hover {
+      background: rgba(255,143,199,.35);
+      transform: scale(1.06);
+    }
+
+    .back-btn:active {
+      transform: scale(.96);
+    }
+
+    .back-btn[hidden] {
+      display: none;
+    }
+
     /* MUSIC MUTE BUTTON */
     #muteBtn {
       position: fixed;
@@ -758,6 +790,7 @@
 <div class="galaxy" id="galaxy">
   <!-- PAGE 1: TREE + ANNIVERSARY -->
   <section class="page active" id="treePage">
+    <button class="back-btn" type="button" onclick="goBack()" aria-label="ย้อนกลับ" hidden>← ย้อนกลับ</button>
     <div class="tree-title">Our Love Story</div>
     <div class="tree-subtitle">FOREVER & ALWAYS</div>
     <svg id="loveTree" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg">
@@ -825,6 +858,7 @@
 
   <!-- PAGE 2: ENVELOPE (the closing surprise) -->
   <section class="page" id="envelopePage">
+    <button class="back-btn" type="button" onclick="goBack()" aria-label="ย้อนกลับ">← ย้อนกลับ</button>
     <div class="envelope-subtitle" onclick="toggleEnvelope()" role="button" tabindex="0"
       onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleEnvelope(); }">
       มีอะไรจะบอกด้วยแหละ 💌
@@ -863,6 +897,7 @@
 
   <!-- PAGE 3: PHOTO SLIDESHOW -->
   <section class="page" id="photoPage">
+    <button class="back-btn" type="button" onclick="goBack()" aria-label="ย้อนกลับ">← ย้อนกลับ</button>
     <div class="photo-title"> Our Memories </div>
     <div class="photo-subtitle"> ❤️</div>
 
@@ -994,14 +1029,46 @@
   updateLoveDuration();
   setInterval(updateLoveDuration, 1000);
 
-  /* PAGE NAVIGATION (works for any page id) */
-  function showPage(targetId) {
-    document.querySelectorAll('.page.active').forEach(p => {
-      if (p.id !== targetId) p.classList.remove('active');
+  /* PAGE NAVIGATION + BACK HISTORY */
+  const pageHistory = ['treePage'];
+  let navigationTimer;
+
+  function updateBackButtons() {
+    const canGoBack = pageHistory.length > 1;
+    document.querySelectorAll('.back-btn').forEach(button => {
+      button.hidden = !canGoBack;
     });
-    setTimeout(() => {
-      document.getElementById(targetId).classList.add('active');
-    }, 200);
+  }
+
+  function showPage(targetId) {
+    const targetPage = document.getElementById(targetId);
+    if (!targetPage) return;
+
+    const currentPage = document.querySelector('.page.active');
+    if (currentPage && currentPage.id === targetId) return;
+
+    if (!currentPage || pageHistory[pageHistory.length - 1] !== targetId) {
+      pageHistory.push(targetId);
+    }
+
+    clearTimeout(navigationTimer);
+    document.querySelectorAll('.page.active').forEach(page => page.classList.remove('active'));
+    navigationTimer = setTimeout(() => targetPage.classList.add('active'), 200);
+    updateBackButtons();
+  }
+
+  function goBack() {
+    if (pageHistory.length <= 1) return;
+
+    pageHistory.pop();
+    const previousId = pageHistory[pageHistory.length - 1];
+    const previousPage = document.getElementById(previousId);
+    if (!previousPage) return;
+
+    clearTimeout(navigationTimer);
+    document.querySelectorAll('.page.active').forEach(page => page.classList.remove('active'));
+    navigationTimer = setTimeout(() => previousPage.classList.add('active'), 200);
+    updateBackButtons();
   }
 
   /* OPEN ENVELOPE TOGGLE */
